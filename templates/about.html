@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}О компании{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 120px 0 60px;">
+    <h1 style="text-align: center; margin-bottom: 2rem;">О компании СтройМастер</h1>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; margin-bottom: 3rem;">
+        <div>
+            <img src="https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?w=600" alt="Строительство" style="width: 100%; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+        </div>
+        <div>
+            <h2 style="color: var(--secondary); margin-bottom: 1rem;">15 лет на рынке строительства</h2>
+            <p style="line-height: 1.8;">СтройМастер - это команда профессионалов, объединенных общей целью: создавать качественное и надежное жилье для наших клиентов. За время работы мы реализовали более 500 успешных проектов - от небольших коттеджей до крупных жилых комплексов и бизнес-центров.</p>
+            <p style="margin-top: 1rem; line-height: 1.8;">Мы гордимся тем, что наши клиенты возвращаются к нам снова и рекомендуют нас друзьям и знакомым.</p>
+        </div>
+    </div>
+    
+    <div style="background: #f5f5f5; padding: 3rem; border-radius: 20px; margin: 3rem 0;">
+        <h2 style="text-align: center; margin-bottom: 2rem;">Наши преимущества</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem;">
+            <div style="text-align: center;">
+                <div style="font-size: 3rem;">👷</div>
+                <h3>Свои бригады</h3>
+                <p>Только штатные сотрудники, никаких субподрядчиков</p>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 3rem;">📋</div>
+                <h3>Прозрачная смета</h3>
+                <p>Фиксированная цена без скрытых платежей</p>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 3rem;">🌿</div>
+                <h3>Экоматериалы</h3>
+                <p>Используем только сертифицированные материалы</p>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 3rem;">🔧</div>
+                <h3>Свой парк техники</h3>
+                <p>Собственная строительная техника и инструмент</p>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 3rem;">📅</div>
+                <h3>Соблюдаем сроки</h3>
+                <p>Все работы строго по графику</p>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 3rem;">⭐</div>
+                <h3>Гарантия 5 лет</h3>
+                <p>Даем долгосрочную гарантию на все работы</p>
+            </div>
+        </div>
+    </div>
+    
+    <div style="text-align: center;">
+        <h2>Готовы построить ваш дом?</h2>
+        <a href="/contact" class="btn btn-primary" style="margin-top: 1rem;">Получить консультацию</a>
+    </div>
+</div>
+{% endblock %}

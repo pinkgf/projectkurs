@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}{% if service %}Редактирование услуги{% else %}Добавление услуги{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 120px 0 60px;">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white">
+                    <h4 class="mb-0">
+                        {% if service %}
+                            <i class="fas fa-edit"></i> Редактирование услуги
+                        {% else %}
+                            <i class="fas fa-plus-circle"></i> Добавление услуги
+                        {% endif %}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label for="name" class="form-label fw-bold">Название услуги <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-lg" id="name" name="name" 
+                                   value="{{ service.name if service else '' }}" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="description" class="form-label fw-bold">Описание <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="description" name="description" rows="3" required>{{ service.description if service else '' }}</textarea>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="price" class="form-label fw-bold">Цена</label>
+                                <input type="text" class="form-control" id="price" name="price" 
+                                       value="{{ service.price if service else '' }}">
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="icon" class="form-label fw-bold">Иконка</label>
+                                <input type="text" class="form-control" id="icon" name="icon" 
+                                       value="{{ service.icon if service else '🏠' }}">
+                            </div>
+                        </div>
+                        
+                        <hr class="my-4">
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('admin_services') }}" class="btn btn-secondary">Отмена</a>
+                            <button type="submit" class="btn btn-primary">Сохранить</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,2 @@
+{% extends "base.html" %}
+{% block content %}<div class="container" style="padding:120px 0"><h1 style="text-align:center">Услуги</h1><div class="services-grid">{% for cat in categories %}<div class="category-card" onclick="location.href='/category/{{ cat.id }}'"><div style="font-size:3rem">{{ cat.icon }}</div><h3>{{ cat.name }}</h3><p>{{ cat.description }}</p></div>{% endfor %}</div></div>{% endblock %}

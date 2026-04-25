@@ -1,0 +1,464 @@
+from flask import Flask, render_template, request, redirect, url_for, flash
+from flask_sqlalchemy import SQLAlchemy
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
+from flask_bcrypt import Bcrypt
+from datetime import datetime
+import re
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = 'modern_secret_key_2025'
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+db = SQLAlchemy(app)
+bcrypt = Bcrypt(app)
+login_manager = LoginManager(app)
+login_manager.login_view = 'login'
+login_manager.login_message = 'Пожалуйста, войдите для доступа'
+
+# ========== МОДЕЛИ ==========
+class User(UserMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(100), unique=True, nullable=False)
+    email = db.Column(db.String(100), unique=True, nullable=False)
+    password = db.Column(db.String(200), nullable=False)
+    is_admin = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class Category(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, default='')
+    icon = db.Column(db.String(50), default='🏠')
+    order = db.Column(db.Integer, default=0)
+    subservices = db.relationship('SubService', backref='category', lazy=True, cascade='all, delete-orphan')
+
+class SubService(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    full_description = db.Column(db.Text, default='')
+    price = db.Column(db.String(100))
+    price_per = db.Column(db.String(50), default='м²')
+    icon = db.Column(db.String(50), default='🔨')
+    benefits = db.Column(db.Text, default='')
+    category_id = db.Column(db.Integer, db.ForeignKey('category.id'), nullable=False)
+
+class Project(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    year = db.Column(db.String(10))
+    location = db.Column(db.String(200))
+    area = db.Column(db.String(100))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class Message(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(100), nullable=False)
+    phone = db.Column(db.String(20))
+    text = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    is_read = db.Column(db.Boolean, default=False)
+
+class Review(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    text = db.Column(db.Text, nullable=False)
+    rating = db.Column(db.Integer, default=5)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    user = db.relationship('User', backref='reviews')
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
+
+# ========== МАРШРУТЫ ==========
+@app.route('/')
+def index():
+    categories = Category.query.order_by(Category.order).limit(6).all()
+    projects = Project.query.order_by(Project.created_at.desc()).limit(6).all()
+    reviews = Review.query.order_by(Review.created_at.desc()).limit(4).all()
+    return render_template('index.html', categories=categories, projects=projects, reviews=reviews)
+
+@app.route('/about')
+def about():
+    return render_template('about.html')
+
+@app.route('/services')
+def services():
+    categories = Category.query.order_by(Category.order).all()
+    return render_template('services.html', categories=categories)
+
+@app.route('/category/<int:id>')
+def category_detail(id):
+    category = Category.query.get_or_404(id)
+    subservices = SubService.query.filter_by(category_id=id).all()
+    other_categories = Category.query.filter(Category.id != id).limit(4).all()
+    return render_template('category_detail.html', category=category, subservices=subservices, other_categories=other_categories)
+
+@app.route('/subservice/<int:id>')
+def subservice_detail(id):
+    sub = SubService.query.get_or_404(id)
+    benefits_list = [b.strip() for b in sub.benefits.split('\n') if b.strip()]
+    related = SubService.query.filter(SubService.category_id == sub.category_id, SubService.id != id).limit(4).all()
+    return render_template('subservice_detail.html', subservice=sub, benefits=benefits_list, related=related)
+
+@app.route('/projects')
+def projects():
+    all_projects = Project.query.order_by(Project.created_at.desc()).all()
+    return render_template('projects.html', projects=all_projects)
+
+@app.route('/project/<int:id>')
+def project_detail(id):
+    project = Project.query.get_or_404(id)
+    other = Project.query.filter(Project.id != id).limit(3).all()
+    return render_template('project_detail.html', project=project, other_projects=other)
+
+@app.route('/contact', methods=['GET', 'POST'])
+def contact():
+    if request.method == 'POST':
+        msg = Message(
+            name=request.form['name'],
+            email=request.form['email'],
+            phone=request.form.get('phone', ''),
+            text=request.form['message']
+        )
+        db.session.add(msg)
+        db.session.commit()
+        flash('Сообщение отправлено!', 'success')
+        return redirect(url_for('contact'))
+    return render_template('contact.html')
+
+@app.route('/reviews')
+def reviews():
+    all_reviews = Review.query.order_by(Review.created_at.desc()).all()
+    total = Review.query.count()
+    avg = db.session.query(db.func.avg(Review.rating)).scalar() or 0
+    return render_template('reviews.html', reviews=all_reviews, total_reviews=total, avg_rating=round(avg, 1))
+
+@app.route('/add_review', methods=['POST'])
+@login_required
+def add_review():
+    text = request.form.get('text', '').strip()
+    rating = int(request.form.get('rating', 5))
+    if len(text) < 5:
+        flash('Отзыв слишком короткий', 'danger')
+    else:
+        review = Review(text=text, rating=rating, user_id=current_user.id)
+        db.session.add(review)
+        db.session.commit()
+        flash('Спасибо за отзыв!', 'success')
+    return redirect(url_for('reviews'))
+
+@app.route('/review/delete/<int:id>')
+@login_required
+def delete_review(id):
+    review = Review.query.get_or_404(id)
+    if current_user.is_admin or review.user_id == current_user.id:
+        db.session.delete(review)
+        db.session.commit()
+        flash('Отзыв удален', 'success')
+    else:
+        flash('Нет прав', 'danger')
+    return redirect(url_for('reviews'))
+
+@app.route('/profile')
+@login_required
+def profile():
+    return render_template('profile.html', user=current_user)
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+    if request.method == 'POST':
+        username = request.form['username']
+        email = request.form['email']
+        password = request.form['password']
+        confirm = request.form['confirm_password']
+        
+        if len(username) < 3:
+            flash('Имя слишком короткое', 'danger')
+        elif User.query.filter_by(username=username).first():
+            flash('Пользователь уже существует', 'danger')
+        elif User.query.filter_by(email=email).first():
+            flash('Email уже используется', 'danger')
+        elif password != confirm:
+            flash('Пароли не совпадают', 'danger')
+        elif len(password) < 6:
+            flash('Пароль слишком короткий', 'danger')
+        else:
+            hashed = bcrypt.generate_password_hash(password).decode('utf-8')
+            user = User(username=username, email=email, password=hashed)
+            db.session.add(user)
+            db.session.commit()
+            flash('Регистрация успешна!', 'success')
+            return redirect(url_for('login'))
+    return render_template('register.html')
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+    if request.method == 'POST':
+        user = User.query.filter_by(username=request.form['username']).first()
+        if user and bcrypt.check_password_hash(user.password, request.form['password']):
+            login_user(user)
+            flash(f'Добро пожаловать, {user.username}!', 'success')
+            return redirect(url_for('index'))
+        flash('Неверные данные', 'danger')
+    return render_template('login.html')
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    flash('Вы вышли', 'info')
+    return redirect(url_for('index'))
+
+# ========== АДМИНКА ==========
+@app.route('/admin')
+@login_required
+def admin():
+    if not current_user.is_admin:
+        flash('Нет доступа', 'danger')
+        return redirect(url_for('index'))
+    return render_template('admin.html', 
+                         categories=Category.query.all(),
+                         subservices=SubService.query.all(),
+                         messages=Message.query.all(),
+                         users=User.query.all(),
+                         projects=Project.query.all())
+
+@app.route('/admin/categories')
+@login_required
+def admin_categories():
+    if not current_user.is_admin:
+        return redirect(url_for('index'))
+    return render_template('admin_categories.html', categories=Category.query.all())
+
+@app.route('/admin/category/add', methods=['GET', 'POST'])
+@login_required
+def admin_category_add():
+    if not current_user.is_admin:
+        return redirect(url_for('index'))
+    if request.method == 'POST':
+        cat = Category(name=request.form['name'], description=request.form.get('description', ''), icon=request.form.get('icon', '🏠'))
+        db.session.add(cat)
+        db.session.commit()
+        flash('Категория добавлена', 'success')
+        return redirect(url_for('admin_categories'))
+    return render_template('admin_category_form.html')
+
+@app.route('/admin/category/edit/<int:id>', methods=['GET', 'POST'])
+@login_required
+def admin_category_edit(id):
+    if not current_user.is_admin:
+        return redirect(url_for('index'))
+    cat = Category.query.get_or_404(id)
+    if request.method == 'POST':
+        cat.name = request.form['name']
+        cat.description = request.form.get('description', '')
+        cat.icon = request.form.get('icon', '🏠')
+        db.session.commit()
+        flash('Категория обновлена', 'success')
+        return redirect(url_for('admin_categories'))
+    return render_template('admin_category_form.html', category=cat)
+
+@app.route('/admin/category/delete/<int:id>')
+@login_required
+def admin_category_delete(id):
+    if not current_user.is_admin:
+        return redirect(url_for('index'))
+    db.session.delete(Category.query.get_or_404(id))
+    db.session.commit()
+    flash('Категория удалена', 'success')
+    return redirect(url_for('admin_categories'))
+
+@app.route('/admin/subservices')
+@login_required
+def admin_subservices():
+    if not current_user.is_admin:
+        return redirect(url_for('index'))
+    return render_template('admin_subservices.html', subservices=SubService.query.all(), categories=Category.query.all())
+
+@app.route('/admin/subservice/add', methods=['GET', 'POST'])
+@login_required
+def admin_subservice_add():
+    if not current_user.is_admin:
+        return redirect(url_for('index'))
+    if request.method == 'POST':
+        sub = SubService(
+            name=request.form['name'],
+            description=request.form['description'],
+            full_description=request.form.get('full_description', ''),
+            price=request.form['price'],
+            price_per=request.form.get('price_per', 'м²'),
+            icon=request.form.get('icon', '🔨'),
+            benefits=request.form.get('benefits', ''),
+            category_id=int(request.form['category_id'])
+        )
+        db.session.add(sub)
+        db.session.commit()
+        flash('Подуслуга добавлена', 'success')
+        return redirect(url_for('admin_subservices'))
+    return render_template('admin_subservice_form.html', categories=Category.query.all())
+
+@app.route('/admin/subservice/edit/<int:id>', methods=['GET', 'POST'])
+@login_required
+def admin_subservice_edit(id):
+    if not current_user.is_admin:
+        return redirect(url_for('index'))
+    sub = SubService.query.get_or_404(id)
+    if request.method == 'POST':
+        sub.name = request.form['name']
+        sub.description = request.form['description']
+        sub.full_description = request.form.get('full_description', '')
+        sub.price = request.form['price']
+        sub.price_per = request.form.get('price_per', 'м²')
+        sub.icon = request.form.get('icon', '🔨')
+        sub.benefits = request.form.get('benefits', '')
+        sub.category_id = int(request.form['category_id'])
+        db.session.commit()
+        flash('Подуслуга обновлена', 'success')
+        return redirect(url_for('admin_subservices'))
+    return render_template('admin_subservice_form.html', subservice=sub, categories=Category.query.all())
+
+@app.route('/admin/subservice/delete/<int:id>')
+@login_required
+def admin_subservice_delete(id):
+    if not current_user.is_admin:
+        return redirect(url_for('index'))
+    db.session.delete(SubService.query.get_or_404(id))
+    db.session.commit()
+    flash('Подуслуга удалена', 'success')
+    return redirect(url_for('admin_subservices'))
+
+@app.route('/admin/projects')
+@login_required
+def admin_projects():
+    if not current_user.is_admin:
+        return redirect(url_for('index'))
+    return render_template('admin_projects.html', projects=Project.query.all())
+
+@app.route('/admin/project/add', methods=['GET', 'POST'])
+@login_required
+def admin_project_add():
+    if not current_user.is_admin:
+        return redirect(url_for('index'))
+    if request.method == 'POST':
+        p = Project(
+            title=request.form['title'],
+            description=request.form['description'],
+            year=request.form['year'],
+            location=request.form.get('location', ''),
+            area=request.form.get('area', '')
+        )
+        db.session.add(p)
+        db.session.commit()
+        flash('Проект добавлен', 'success')
+        return redirect(url_for('admin_projects'))
+    return render_template('admin_project_form.html')
+
+@app.route('/admin/project/edit/<int:id>', methods=['GET', 'POST'])
+@login_required
+def admin_project_edit(id):
+    if not current_user.is_admin:
+        return redirect(url_for('index'))
+    p = Project.query.get_or_404(id)
+    if request.method == 'POST':
+        p.title = request.form['title']
+        p.description = request.form['description']
+        p.year = request.form['year']
+        p.location = request.form.get('location', '')
+        p.area = request.form.get('area', '')
+        db.session.commit()
+        flash('Проект обновлен', 'success')
+        return redirect(url_for('admin_projects'))
+    return render_template('admin_project_form.html', project=p)
+
+@app.route('/admin/project/delete/<int:id>')
+@login_required
+def admin_project_delete(id):
+    if not current_user.is_admin:
+        return redirect(url_for('index'))
+    db.session.delete(Project.query.get_or_404(id))
+    db.session.commit()
+    flash('Проект удален', 'success')
+    return redirect(url_for('admin_projects'))
+
+@app.route('/admin/messages')
+@login_required
+def admin_messages():
+    """Просмотр всех сообщений"""
+    if not current_user.is_admin:
+        flash('Нет доступа', 'danger')
+        return redirect(url_for('index'))
+    
+    messages = Message.query.order_by(Message.created_at.desc()).all()
+    return render_template('admin_messages.html', messages=messages)
+
+@app.route('/admin/message/delete/<int:id>')
+@login_required
+def admin_message_delete(id):
+    """Удалить сообщение"""
+    if not current_user.is_admin:
+        flash('Нет доступа', 'danger')
+        return redirect(url_for('index'))
+    
+    msg = Message.query.get_or_404(id)
+    db.session.delete(msg)
+    db.session.commit()
+    flash('Сообщение удалено', 'success')
+    return redirect(url_for('admin_messages'))
+
+
+
+@app.route('/admin/message/read/<int:id>')
+@login_required
+def admin_message_read(id):
+    """Отметить сообщение как прочитанное"""
+    if not current_user.is_admin:
+        flash('Нет доступа', 'danger')
+        return redirect(url_for('index'))
+    
+    msg = Message.query.get_or_404(id)
+    msg.is_read = True
+    db.session.commit()
+    flash('Сообщение отмечено как прочитанное', 'success')
+    return redirect(url_for('admin_messages'))
+
+
+@app.route('/admin/message/delete/<int:id>')
+@login_required
+def admin_message_delete(id):
+    """Удалить сообщение"""
+    if not current_user.is_admin:
+        flash('Нет доступа', 'danger')
+        return redirect(url_for('index'))
+    
+    msg = Message.query.get_or_404(id)
+    db.session.delete(msg)
+    db.session.commit()
+    flash('Сообщение удалено', 'success')
+    return redirect(url_for('admin_messages'))
+
+
+if __name__ == '__main__':
+    with app.app_context():
+        db.create_all()
+        if not User.query.filter_by(username='admin').first():
+            admin = User(
+                username='admin',
+                email='admin@stroymaster.ru',
+                password=bcrypt.generate_password_hash('admin123').decode('utf-8'),
+                is_admin=True
+            )
+            db.session.add(admin)
+            db.session.commit()
+            print('=' * 50)
+            print('✅ Админ создан: admin / admin123')
+            print('=' * 50)
+    app.run(host='0.0.0.0', port=5000, debug=True)

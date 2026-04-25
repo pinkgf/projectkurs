@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}{% if project %}Редактирование проекта{% else %}Добавление проекта{% endif %}{% endblock %}
+
+{% block content %}
+<div style="padding-top: 100px; min-height: 100vh; background: #f8f9fa;">
+    <div class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-7 col-md-9">
+                <div class="card shadow-sm border-0 rounded-4">
+                    <div class="card-header bg-white border-0 pt-4 pb-0">
+                        <h2 class="h4 fw-bold text-center mb-0">
+                            {% if project %}
+                                ✏️ Редактирование проекта
+                            {% else %}
+                                🏗️ Добавление проекта
+                            {% endif %}
+                        </h2>
+                        <p class="text-muted text-center small mt-2">Заполните информацию о проекте</p>
+                    </div>
+                    
+                    <div class="card-body p-4">
+                        <form method="POST">
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold mb-2">
+                                    Название проекта <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control form-control-lg rounded-3" 
+                                       id="title" name="title" 
+                                       value="{{ project.title if project else '' }}" 
+                                       placeholder="Например: Жилой комплекс «Золотые купола»" required>
+                                <div class="form-text text-muted mt-1">Введите полное название проекта</div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold mb-2">
+                                    Описание <span class="text-danger">*</span>
+                                </label>
+                                <textarea class="form-control rounded-3" 
+                                          id="description" name="description" rows="4" 
+                                          placeholder="Опишите проект: особенности, технические характеристики..." required>{{ project.description if project else '' }}</textarea>
+                                <div class="form-text text-muted mt-1">Краткое описание проекта, его особенности</div>
+                            </div>
+                            
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold mb-2">Год сдачи</label>
+                                    <input type="text" class="form-control rounded-3 text-center" 
+                                           id="year" name="year" 
+                                           value="{{ project.year if project else '' }}" 
+                                           placeholder="2024">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold mb-2">Локация</label>
+                                    <input type="text" class="form-control rounded-3" 
+                                           id="location" name="location" 
+                                           value="{{ project.location if project else '' }}" 
+                                           placeholder="Москва">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold mb-2">Площадь</label>
+                                    <input type="text" class="form-control rounded-3" 
+                                           id="area" name="area" 
+                                           value="{{ project.area if project else '' }}" 
+                                           placeholder="25 000 м²">
+                                </div>
+                            </div>
+                            
+                            <hr class="my-4">
+                            
+                            <div class="d-flex gap-3">
+                                <a href="{{ url_for('admin_projects') }}" 
+                                   class="btn btn-outline-secondary flex-fill py-2 rounded-3 fw-semibold">
+                                    ← Отмена
+                                </a>
+                                <button type="submit" 
+                                        class="btn btn-primary flex-fill py-2 rounded-3 fw-semibold"
+                                        style="background-color: #e94560; border-color: #e94560;">
+                                    💾 {% if project %}Сохранить изменения{% else %}Добавить проект{% endif %}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-control:focus {
+        border-color: #e94560;
+        box-shadow: 0 0 0 3px rgba(233, 69, 96, 0.1);
+    }
+    .btn-primary:hover {
+        background-color: #c0392b !important;
+        border-color: #c0392b !important;
+    }
+    .btn-outline-secondary:hover {
+        background-color: #6c757d;
+        color: white;
+    }
+</style>
+{% endblock %}

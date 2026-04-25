@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Админ-панель{% endblock %}
+
+{% block content %}
+<div style="padding-top: 100px; min-height: 100vh; background: #f8f9fa;">
+    <div class="container py-4">
+        <h1 class="h2 fw-bold mb-4">📊 Админ-панель</h1>
+        
+        <div class="row g-4">
+            <!-- Категории -->
+            <div class="col-md-3 col-sm-6">
+                <div class="card border-0 shadow-sm rounded-4 text-center p-3">
+                    <div class="card-body">
+                        <div class="display-1 mb-3">📁</div>
+                        <h3 class="fw-bold text-primary">{{ categories|length }}</h3>
+                        <p class="text-muted mb-3">Категорий</p>
+                        <a href="{{ url_for('admin_categories') }}" class="btn btn-outline-primary rounded-3">
+                            Управление →
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Подуслуги -->
+            <div class="col-md-3 col-sm-6">
+                <div class="card border-0 shadow-sm rounded-4 text-center p-3">
+                    <div class="card-body">
+                        <div class="display-1 mb-3">🔧</div>
+                        <h3 class="fw-bold text-danger">{{ subservices|length }}</h3>
+                        <p class="text-muted mb-3">Подуслуг</p>
+                        <a href="{{ url_for('admin_subservices') }}" class="btn btn-outline-danger rounded-3">
+                            Управление →
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Проекты -->
+            <div class="col-md-3 col-sm-6">
+                <div class="card border-0 shadow-sm rounded-4 text-center p-3">
+                    <div class="card-body">
+                        <div class="display-1 mb-3">🏗️</div>
+                        <h3 class="fw-bold text-success">{{ projects|length }}</h3>
+                        <p class="text-muted mb-3">Проектов</p>
+                        <a href="{{ url_for('admin_projects') }}" class="btn btn-outline-success rounded-3">
+                            Управление →
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Сообщения -->
+            <div class="col-md-3 col-sm-6">
+                <div class="card border-0 shadow-sm rounded-4 text-center p-3">
+                    <div class="card-body">
+                        <div class="display-1 mb-3">📧</div>
+                        <h3 class="fw-bold text-warning">{{ messages|selectattr('is_read', 'equalto', false)|list|length }}</h3>
+                        <p class="text-muted mb-3">Новых сообщений</p>
+                        <a href="{{ url_for('admin_messages') }}" class="btn btn-outline-warning rounded-3">
+                            Просмотр →
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Последние сообщения -->
+        <div class="card shadow-sm border-0 rounded-4 mt-4">
+            <div class="card-header bg-white border-0 pt-4 pb-0">
+                <h4 class="fw-bold mb-0">📨 Последние обращения</h4>
+            </div>
+            <div class="card-body">
+                {% if messages %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th>Имя</th>
+                                <th>Email</th>
+                                <th>Сообщение</th>
+                                <th>Статус</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for msg in messages[:5] %}
+                            <tr class="{% if not msg.is_read %}table-warning{% endif %}">
+                                <td>{{ msg.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                                <td>{{ msg.name }}</td>
+                                <td>{{ msg.email }}</td>
+                                <td>{{ msg.text[:50] }}{% if msg.text|length > 50 %}...{% endif %}</td>
+                                <td>
+                                    {% if msg.is_read %}
+                                        <span class="badge bg-success">✅ Прочитано</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">🆕 Новое</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">Нет сообщений</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

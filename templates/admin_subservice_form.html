@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}{% if subservice %}Редактирование подуслуги{% else %}Создание подуслуги{% endif %}{% endblock %}
+
+{% block content %}
+<div style="padding-top: 100px; min-height: 100vh; background: #f8f9fa;">
+    <div class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-7 col-md-9">
+                <div class="card shadow-sm border-0 rounded-4">
+                    <div class="card-header bg-white border-0 pt-4 pb-0">
+                        <h2 class="h4 fw-bold text-center mb-0">
+                            {% if subservice %}
+                                ✏️ Редактирование подуслуги
+                            {% else %}
+                                🔧 Создание подуслуги
+                            {% endif %}
+                        </h2>
+                        <p class="text-muted text-center small mt-2">Заполните информацию об услуге</p>
+                    </div>
+                    
+                    <div class="card-body p-4">
+                        <form method="POST">
+                            <!-- Категория -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold mb-2">
+                                    Категория <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select rounded-3" id="category_id" name="category_id" required>
+                                    <option value="">Выберите категорию</option>
+                                    {% for cat in categories %}
+                                    <option value="{{ cat.id }}" {% if subservice and subservice.category_id == cat.id %}selected{% endif %}>
+                                        {{ cat.icon }} {{ cat.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text text-muted mt-1">К какой категории относится услуга</div>
+                            </div>
+                            
+                            <!-- Название -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold mb-2">
+                                    Название подуслуги <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control rounded-3" 
+                                       id="name" name="name" 
+                                       value="{{ subservice.name if subservice else '' }}" 
+                                       placeholder="Например: Кирпичные дома" required>
+                            </div>
+                            
+                            <!-- Краткое описание -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold mb-2">
+                                    Краткое описание <span class="text-danger">*</span>
+                                </label>
+                                <textarea class="form-control rounded-3" 
+                                          id="description" name="description" rows="2" 
+                                          placeholder="Краткое описание для карточки услуги..." required>{{ subservice.description if subservice else '' }}</textarea>
+                                <div class="form-text text-muted mt-1">Отображается в карточке на странице категории</div>
+                            </div>
+                            
+                            <!-- Полное описание -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold mb-2">Полное описание</label>
+                                <textarea class="form-control rounded-3" 
+                                          id="full_description" name="full_description" rows="4"
+                                          placeholder="Подробное описание для детальной страницы услуги...">{{ subservice.full_description if subservice else '' }}</textarea>
+                                <div class="form-text text-muted mt-1">Отображается на отдельной странице услуги</div>
+                            </div>
+                            
+                            <div class="row g-3">
+                                <!-- Цена -->
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold mb-2">Цена</label>
+                                    <input type="text" class="form-control rounded-3" 
+                                           id="price" name="price" 
+                                           value="{{ subservice.price if subservice else '' }}" 
+                                           placeholder="55 000">
+                                </div>
+                                <!-- Единица измерения -->
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold mb-2">Единица</label>
+                                    <input type="text" class="form-control rounded-3" 
+                                           id="price_per" name="price_per" 
+                                           value="{{ subservice.price_per if subservice else 'м²' }}" 
+                                           placeholder="м²">
+                                    <div class="form-text text-muted mt-1">м², проект, комплект</div>
+                                </div>
+                                <!-- Иконка -->
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold mb-2">Иконка</label>
+                                    <input type="text" class="form-control rounded-3 text-center" 
+                                           id="icon" name="icon" 
+                                           value="{{ subservice.icon if subservice else '🔨' }}" 
+                                           style="font-size: 1.2rem;">
+                                    <div class="form-text text-muted mt-1">Emoji иконка</div>
+                                </div>
+                            </div>
+                            
+                            <!-- Преимущества -->
+                            <div class="mb-4 mt-3">
+                                <label class="form-label fw-semibold mb-2">Преимущества</label>
+                                <textarea class="form-control rounded-3" 
+                                          id="benefits" name="benefits" rows="5"
+                                          placeholder="Бесплатная консультация&#10;Выезд на объект&#10;Составление сметы&#10;Гарантия 5 лет">{{ subservice.benefits if subservice else '' }}</textarea>
+                                <div class="form-text text-muted mt-1">Каждое преимущество с новой строки</div>
+                            </div>
+                            
+                            <hr class="my-4">
+                            
+                            <div class="d-flex gap-3">
+                                <a href="{{ url_for('admin_subservices') }}" 
+                                   class="btn btn-outline-secondary flex-fill py-2 rounded-3 fw-semibold">
+                                    ← Отмена
+                                </a>
+                                <button type="submit" 
+                                        class="btn btn-primary flex-fill py-2 rounded-3 fw-semibold"
+                                        style="background-color: #e94560; border-color: #e94560;">
+                                    💾 {% if subservice %}Сохранить{% else %}Добавить подуслугу{% endif %}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-control:focus, .form-select:focus {
+        border-color: #e94560;
+        box-shadow: 0 0 0 3px rgba(233, 69, 96, 0.1);
+    }
+    .btn-primary:hover {
+        background-color: #c0392b !important;
+        border-color: #c0392b !important;
+        transform: translateY(-1px);
+    }
+    .btn-outline-secondary:hover {
+        background-color: #6c757d;
+        color: white;
+    }
+    textarea {
+        resize: vertical;
+    }
+</style>
+{% endblock %}

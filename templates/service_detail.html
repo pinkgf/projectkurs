@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}{{ service.name }}{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 120px 0 60px;">
+    <!-- Хлебные крошки -->
+    <div style="margin-bottom: 2rem; color: #666;">
+        <a href="{{ url_for('index') }}" style="color: var(--secondary);">Главная</a> /
+        <a href="{{ url_for('services') }}" style="color: var(--secondary);">Услуги</a> /
+        <span>{{ service.name }}</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3rem;">
+        <!-- Левая колонка -->
+        <div>
+            <div style="font-size: 5rem; margin-bottom: 1rem;">{{ service.icon or '🏠' }}</div>
+            <h1 style="font-size: 2.5rem; margin-bottom: 1rem;">{{ service.name }}</h1>
+            <p style="font-size: 1.1rem; color: #555; line-height: 1.8;">{{ service.full_description or service.description }}</p>
+            
+            <div style="background: linear-gradient(135deg, #e94560, #d63031); color: white; padding: 1.5rem; border-radius: 15px; margin: 2rem 0;">
+                <span style="font-size: 0.9rem; opacity: 0.9;">Стоимость услуги</span>
+                <p style="font-size: 2.5rem; font-weight: bold; margin: 0.5rem 0;">{{ service.price }}</p>
+                <span>Итоговая цена зависит от объема работ</span>
+            </div>
+            
+            <a href="{{ url_for('contact') }}" class="btn btn-primary" style="width: 100%; text-align: center; display: block;">
+                Заказать услугу → 
+            </a>
+        </div>
+
+        <!-- Правая колонка - преимущества -->
+        <div>
+            <h3 style="margin-bottom: 1rem;">Что входит в услугу:</h3>
+            <ul style="list-style: none; padding: 0;">
+                {% for benefit in benefits %}
+                <li style="margin-bottom: 1rem; padding: 0.8rem; background: #f5f5f5; border-radius: 10px;">
+                    <span style="color: var(--secondary); margin-right: 10px;">✓</span> {{ benefit }}
+                </li>
+                {% endfor %}
+            </ul>
+            
+            <div style="background: linear-gradient(135deg, #667eea15, #764ba215); padding: 1.5rem; border-radius: 15px; margin-top: 2rem;">
+                <h4>Почему выбирают нас?</h4>
+                <p style="margin-top: 0.5rem;">Более 15 лет опыта, сотни довольных клиентов, индивидуальный подход к каждому проекту. Работаем по договору, даем гарантию.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Похожие услуги -->
+    {% if related_services %}
+    <div style="margin-top: 4rem;">
+        <h2 style="text-align: center; margin-bottom: 2rem;">Похожие услуги</h2>
+        <div class="services-grid">
+            {% for related in related_services %}
+            <div class="service-card" onclick="window.location.href='/service/{{ related.id }}'" style="cursor: pointer;">
+                <div class="service-icon">{{ related.icon or '🏠' }}</div>
+                <h3>{{ related.name }}</h3>
+                <p>{{ related.description[:80] }}{% if related.description|length > 80 %}...{% endif %}</p>
+                <p class="price">{{ related.price }}</p>
+                <span style="color: var(--secondary); font-size: 0.9rem;">Подробнее →</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .service-card {
+        transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .service-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-hover);
+    }
+</style>
+{% endblock %}

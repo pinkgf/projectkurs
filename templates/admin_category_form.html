@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}{% if category %}Редактирование категории{% else %}Создание категории{% endif %}{% endblock %}
+
+{% block content %}
+<div style="padding-top: 100px; min-height: 100vh; background: #f8f9fa;">
+    <div class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-6 col-md-8">
+                <div class="card shadow-sm border-0 rounded-4">
+                    <div class="card-header bg-white border-0 pt-4 pb-0">
+                        <h2 class="h4 fw-bold text-center mb-0">
+                            {% if category %}
+                                ✏️ Редактирование категории
+                            {% else %}
+                                ➕ Создание категории
+                            {% endif %}
+                        </h2>
+                        <p class="text-muted text-center small mt-2">Заполните поля ниже</p>
+                    </div>
+                    
+                    <div class="card-body p-4">
+                        <form method="POST">
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold mb-2">
+                                    Название категории <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control form-control-lg rounded-3" 
+                                       id="name" name="name" 
+                                       value="{{ category.name if category else '' }}" 
+                                       placeholder="Например: Строительство домов" required>
+                                <div class="form-text text-muted mt-1">Пример: Строительство, Ремонт, Проектирование</div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold mb-2">Описание</label>
+                                <textarea class="form-control rounded-3" 
+                                          id="description" name="description" rows="3"
+                                          placeholder="Краткое описание категории...">{{ category.description if category else '' }}</textarea>
+                                <div class="form-text text-muted mt-1">Необязательное поле</div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-4">
+                                    <label class="form-label fw-semibold mb-2">Иконка (Emoji)</label>
+                                    <input type="text" class="form-control rounded-3 text-center" 
+                                           id="icon" name="icon" 
+                                           value="{{ category.icon if category else '🏠' }}" 
+                                           style="font-size: 1.5rem;">
+                                    <div class="form-text text-muted mt-1 text-center">Используйте любой emoji</div>
+                                </div>
+                                
+                                <div class="col-md-6 mb-4">
+                                    <label class="form-label fw-semibold mb-2">Порядок сортировки</label>
+                                    <input type="number" class="form-control rounded-3 text-center" 
+                                           id="order" name="order" 
+                                           value="{{ category.order if category else 0 }}">
+                                    <div class="form-text text-muted mt-1 text-center">Чем меньше число, тем выше</div>
+                                </div>
+                            </div>
+                            
+                            <hr class="my-4">
+                            
+                            <div class="d-flex gap-3">
+                                <a href="{{ url_for('admin_categories') }}" 
+                                   class="btn btn-outline-secondary flex-fill py-2 rounded-3 fw-semibold">
+                                    ← Отмена
+                                </a>
+                                <button type="submit" 
+                                        class="btn btn-primary flex-fill py-2 rounded-3 fw-semibold"
+                                        style="background-color: #e94560; border-color: #e94560;">
+                                    💾 {% if category %}Сохранить{% else %}Добавить категорию{% endif %}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 30px rgba(0,0,0,0.1) !important;
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: #e94560;
+        box-shadow: 0 0 0 3px rgba(233, 69, 96, 0.1);
+    }
+    .btn-primary:hover {
+        background-color: #c0392b !important;
+        border-color: #c0392b !important;
+        transform: translateY(-1px);
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,2 @@
+{% extends "base.html" %}
+{% block content %}<div class="container" style="padding:120px 0"><h1 style="text-align:center">Проекты</h1><div class="projects-grid">{% for p in projects %}<div class="project-card" onclick="location.href='/project/{{ p.id }}'"><h3>{{ p.title }}</h3><p>{{ p.description }}</p><p>Год: {{ p.year }}</p></div>{% endfor %}</div></div>{% endblock %}

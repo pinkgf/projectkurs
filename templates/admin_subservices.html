@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Управление подуслугами{% endblock %}
+
+{% block content %}
+<div style="padding-top: 100px; min-height: 100vh; background: #f8f9fa;">
+    <div class="container py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+            <h1 class="h2 fw-bold m-0">
+                🔧 Управление подуслугами
+            </h1>
+            <a href="{{ url_for('admin_subservice_add') }}" 
+               class="btn btn-primary px-4 py-2 rounded-3 fw-semibold"
+               style="background-color: #e94560; border-color: #e94560;">
+                + Добавить подуслугу
+            </a>
+        </div>
+        
+        {% if subservices %}
+        <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead style="background-color: #1a1a2e;">
+                        <tr>
+                            <th class="text-white py-3 px-4">ID</th>
+                            <th class="text-white py-3">Иконка</th>
+                            <th class="text-white py-3">Название</th>
+                            <th class="text-white py-3">Категория</th>
+                            <th class="text-white py-3">Цена</th>
+                            <th class="text-white py-3 text-center" style="width: 120px;">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sub in subservices %}
+                        <tr>
+                            <td class="px-4 fw-bold">{{ sub.id }}</a>
+                            <td><span style="font-size: 1.5rem;">{{ sub.icon or '🔨' }}</span></td>
+                            <td>
+                                <strong>{{ sub.name }}</strong>
+                                {% if sub.description %}
+                                <br><small class="text-muted">{{ sub.description[:50] }}{% if sub.description|length > 50 %}...{% endif %}</small>
+                                {% endif %}
+                            </a>
+                            <td>
+                                {% set category = categories|selectattr('id', 'equalto', sub.category_id)|first %}
+                                {% if category %}
+                                    <span class="badge bg-dark px-3 py-2 rounded-pill">
+                                        {{ category.icon }} {{ category.name }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">—</span>
+                                {% endif %}
+                            </a>
+                            <td>
+                                {% if sub.price %}
+                                    <strong>{{ sub.price }} ₽</strong>
+                                    <small class="text-muted">/{{ sub.price_per or 'м²' }}</small>
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </a>
+                            <td class="text-center">
+                                <a href="{{ url_for('admin_subservice_edit', id=sub.id) }}" 
+                                   class="btn btn-sm btn-outline-primary rounded-3 me-1" title="Редактировать">
+                                    ✏️
+                                </a>
+                                <a href="{{ url_for('admin_subservice_delete', id=sub.id) }}" 
+                                   class="btn btn-sm btn-outline-danger rounded-3" title="Удалить"
+                                   onclick="return confirm('Удалить подуслугу?')">
+                                    🗑️
+                                </a>
+                            </a>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="card shadow-sm border-0 rounded-4 text-center py-5">
+            <div class="card-body">
+                <i class="fas fa-tools fa-3x text-muted mb-3"></i>
+                <h4 class="text-muted">Нет подуслуг</h4>
+                <p>Добавьте первую подуслугу, нажав кнопку выше</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
